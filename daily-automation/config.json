@@ -1,0 +1,11 @@
+{
+  "reports_dir": "~/autowork-reports",
+  "tasks": [
+    {"name": "Sort Downloads", "type": "organize", "folder": "~/Downloads"},
+    {"name": "Trash stale Downloads", "type": "cleanup", "folder": "~/Downloads/Installers",
+     "trash": "~/autowork-trash", "older_than_days": 30},
+    {"name": "Back up Documents", "type": "backup", "folder": "~/Documents",
+     "dest": "~/autowork-backups", "keep": 7},
+    {"name": "Daily note", "type": "daily_note", "folder": "~/Notes"}
+  ]
+}
