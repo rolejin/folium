@@ -53,6 +53,37 @@ class T(unittest.TestCase):
                           {"name": "n", "type": "daily_note", "folder": str(self.t / "n")}])
         self.assertEqual(rc, 1); self.assertEqual(len(list((self.t / "n").glob("*.md"))), 1)
 
+    def test_undo_restores_moved_files(self):
+        (self.t / "a.png").write_text("x")
+        run(self.t, [{"name": "o", "type": "organize", "folder": str(self.t)}])
+        self.assertFalse((self.t / "a.png").exists())
+        autowork.main(["--undo", str(next((self.t / "rep").glob("*.moves.json")))])
+        self.assertEqual((self.t / "a.png").read_text(), "x")
+
+    def test_daily_note_carries_over_unchecked(self):
+        n = self.t / "n"; n.mkdir()
+        (n / "2020-01-01.md").write_text("- [x] done\n- [ ] still open\n")
+        run(self.t, [{"name": "n", "type": "daily_note", "folder": str(n)}])
+        today = next(f for f in n.glob("*.md") if f.stem != "2020-01-01")
+        self.assertIn("- [ ] still open", today.read_text())
+        self.assertNotIn("done", today.read_text())
+
+    def test_dedupe_reports_by_default_and_trashes_on_request(self):
+        d = self.t / "d"; d.mkdir()
+        (d / "a.txt").write_text("same"); (d / "b.txt").write_text("same"); (d / "c.txt").write_text("diff")
+        os.utime(d / "a.txt", (1, 1))
+        run(self.t, [{"name": "x", "type": "dedupe", "folder": str(d)}])
+        self.assertEqual(len(list(d.glob("*.txt"))), 3)
+        run(self.t, [{"name": "x", "type": "dedupe", "folder": str(d), "action": "trash",
+                      "trash": str(self.t / "tr")}])
+        self.assertTrue((d / "a.txt").exists()); self.assertFalse((d / "b.txt").exists())
+        self.assertTrue((d / "c.txt").exists())
+
+    def test_large_files_reports_without_moving(self):
+        (self.t / "big.bin").write_bytes(b"0" * 2_097_152)
+        rc = run(self.t, [{"name": "l", "type": "large_files", "folder": str(self.t), "min_mb": 1}])
+        self.assertEqual(rc, 0); self.assertTrue((self.t / "big.bin").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
